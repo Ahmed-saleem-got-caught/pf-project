@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HackTrap: One flipped bit. Game over for tampering.</title>
+<meta name="claude:search" content="HackTrap is a scrolling, animated hash playground. Hero demo, fingerprint any text or file with SHA-1, SHA-256, SHA-384 and SHA-512 at once, compare two items with a bit-flip grid, verify against a known hash, scroll to watch SHA-256 run step by step, plus two teaching games (avalanche effect, client-server integrity), a help bot and C++ client/server code view. Runs locally in the browser. Like an online checksum generator.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;800&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0B0C10;--card:#1F2833;--tx:#E3E5E6;--mu:#9AA5AB;--bd:#2E3C4A;--ac:#66FCF1;--a2:#45A29E;--g:linear-gradient(135deg,#66FCF1,#45A29E);--on:#0B0C10;--ok:#7CFFB2;--no:#FF6B81;--glow:rgba(102,252,241,.13);--hb:rgba(11,12,16,.85);color-scheme:dark;
+--disp:'Sora','Segoe UI',system-ui,sans-serif;--sans:'DM Sans','Segoe UI',system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,Menlo,monospace;box-sizing:border-box}
+:root[data-theme="light"]{--bg:#EAF3F3;--card:#fff;--tx:#0B0C10;--mu:#4F5F69;--bd:#CFE0E0;--ac:#168A85;--a2:#45A29E;--g:linear-gradient(135deg,#2FB5AE,#168A85);--on:#fff;--ok:#0F9D63;--no:#D81E4A;--glow:rgba(22,138,133,.14);--hb:rgba(234,243,243,.85);color-scheme:light}
+html{scroll-behavior:smooth;scroll-padding-top:80px}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.55 var(--sans);overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--hb);z-index:49}
+.glow{will-change:transform;position:fixed;width:46vmax;height:46vmax;border-radius:50%;background:radial-gradient(circle,var(--glow),transparent 65%);z-index:0;pointer-events:none}
+.g1{top:-16vmax;left:-12vmax}.g2{bottom:-20vmax;right:-14vmax}
+#sp{position:fixed;top:env(safe-area-inset-top,0px);left:0;height:3px;width:100%;transform:scaleX(0);transform-origin:left;will-change:transform;background:linear-gradient(90deg,var(--ac),var(--no));z-index:60}
+header{position:fixed;top:0;left:0;right:0;z-index:50;padding-top:env(safe-area-inset-top,0px);background:var(--hb);backdrop-filter:blur(12px);border-bottom:1px solid var(--bd)}
+.hin{max-width:1100px;margin:0 auto;padding:9px 18px;display:flex;align-items:center;gap:14px}
+.brand{font-weight:700;letter-spacing:-.02em;display:flex;align-items:center;gap:8px;color:var(--tx);text-decoration:none}
+.logo{width:26px;height:26px;color:var(--ac)}.logo path{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.2s .2s forwards}.logo path+path{animation-delay:.9s}
+@keyframes draw{to{stroke-dashoffset:0}}
+.links{display:flex;gap:2px;margin-left:10px}.links a{color:var(--mu);text-decoration:none;font-size:.88rem;padding:5px 11px;border-radius:99px;transition:.25s}
+.links a.on,.links a:hover{color:var(--on);background:var(--ac)}@media(max-width:860px){.links{display:none}}
+.pills{margin-left:auto;display:flex;gap:2px;background:var(--card);border:1px solid var(--bd);border-radius:99px;padding:3px;position:relative}
+.pills button{position:relative;z-index:1;border:0;background:none;color:var(--mu);font:500 .78rem var(--mono);padding:5px 10px;border-radius:99px;cursor:pointer;transition:color .25s}.pills button.on{color:var(--on)}
+#pk{position:absolute;top:3px;bottom:3px;background:var(--ac);border-radius:99px;transition:left .35s cubic-bezier(.5,0,.2,1),width .35s cubic-bezier(.5,0,.2,1)}
+.theme{background:none;border:1px solid var(--bd);color:var(--tx);border-radius:99px;padding:5px 12px;font:.8rem var(--sans);cursor:pointer}
+section{position:relative;z-index:1}.w{max-width:1100px;margin:0 auto;padding:0 18px}
+.pad{padding:110px 0 40px}
+h2{font-size:clamp(1.8rem,4.5vw,3rem);letter-spacing:-.03em;line-height:1.1;margin:0 0 10px}h3{margin:0 0 4px;font-size:1.1rem}
+.sub{color:var(--mu);margin:0 0 22px;max-width:60ch}
+.rv{opacity:0;transform:translate3d(0,36px,0);transition:opacity .8s cubic-bezier(.2,.7,.2,1) var(--d,0s),transform .8s cubic-bezier(.2,.7,.2,1) var(--d,0s)}.rv.in{opacity:1;transform:none}
+.rl{transform:translate3d(-48px,0,0)}.rr{transform:translate3d(48px,0,0)}
+/* hero */
+#top{min-height:100vh;display:flex;align-items:center;overflow:hidden}
+#rain{position:absolute;inset:0;width:100%;height:100%;opacity:.22}
+.hero{position:relative;padding-top:80px}
+.hero h1{font-size:clamp(2.6rem,8vw,6rem);letter-spacing:-.045em;line-height:.98;margin:0 0 18px}
+.hero h1 span{display:block;overflow:hidden}.hero h1 span i{display:block;font-style:normal;transform:translateY(110%);animation:up .9s cubic-bezier(.2,.8,.2,1) forwards}
+.hero h1 span:nth-child(2) i{animation-delay:.15s;color:var(--ac)}@keyframes up{to{transform:none}}
+.demo{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px 18px;max-width:640px;font:.95rem var(--mono);box-shadow:0 20px 60px var(--glow)}
+.demo b{color:var(--ac)}.cur{display:inline-block;width:2px;height:1em;background:var(--ac);vertical-align:-2px;animation:bl 1s steps(2) infinite}@keyframes bl{50%{opacity:0}}
+#hh{word-break:break-all;margin-top:8px;color:var(--mu)}
+.cue{margin-top:34px;color:var(--mu);font-size:.85rem;display:flex;align-items:center;gap:10px}.cue i{width:22px;height:36px;border:2px solid var(--mu);border-radius:12px;position:relative}.cue i::after{content:"";position:absolute;left:50%;top:6px;width:4px;height:8px;margin-left:-2px;border-radius:3px;background:var(--ac);animation:wh 1.6s infinite}@keyframes wh{70%{transform:translateY(12px);opacity:0}}
+/* cards */
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:20px;margin-bottom:16px;transition:border-color .25s,box-shadow .25s}.card:focus-within{border-color:var(--ac);box-shadow:0 0 0 4px var(--glow)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:780px){.grid{grid-template-columns:1fr}}
+textarea,input[type=text]{width:100%;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:10px;padding:12px;font:.9rem var(--mono);resize:vertical;outline:0;transition:border-color .2s}textarea:focus,input[type=text]:focus{border-color:var(--ac)}
+.seg{display:inline-flex;border:1px solid var(--bd);border-radius:99px;padding:3px;margin-bottom:12px}.seg button{border:0;background:none;color:var(--mu);font:500 .82rem var(--sans);padding:5px 14px;border-radius:99px;cursor:pointer;transition:.25s}.seg button.on{background:var(--ac);color:var(--on)}
+.chip,.btn{border:1px solid var(--bd);background:none;color:var(--tx);font:500 .82rem var(--sans);padding:6px 12px;border-radius:99px;cursor:pointer;transition:.2s;margin:0 6px 6px 0}.chip:hover,.btn:hover{border-color:var(--ac);color:var(--ac);transform:translateY(-2px)}
+.btn.pri,.btn.on{background:var(--ac);border-color:var(--ac);color:var(--on)}.btn.pri:hover,.btn.on:hover{color:var(--on);filter:brightness(1.1)}
+.drop{border:2px dashed var(--bd);border-radius:12px;padding:30px 16px;text-align:center;cursor:pointer;color:var(--mu);transition:.25s}.drop:hover,.drop.over{border-color:var(--ac);background:var(--glow);transform:scale(1.015)}
+.drop svg{width:34px;height:34px;color:var(--ac);display:block;margin:0 auto 6px;animation:bob 2.4s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-6px)}}.drop b{color:var(--ac)}
+.prog{height:4px;background:var(--bd);border-radius:4px;margin-top:10px;overflow:hidden;opacity:0}.prog.on{opacity:1}.prog i{display:block;height:100%;width:0;background:var(--ac)}.prog.on i{animation:load .7s forwards}@keyframes load{to{width:100%}}
+.note{color:var(--mu);font-size:.85rem}.mono{font-family:var(--mono)}
+.ar{display:flex;gap:12px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--bd);font:.8rem var(--mono);flex-wrap:wrap}.ar:last-child{border:0}.ar b{width:70px;color:var(--ac)}.ar span{word-break:break-all;flex:1;min-width:200px}
+.meta{display:flex;gap:18px;flex-wrap:wrap;color:var(--mu);font:.8rem var(--mono);margin-top:8px}
+.hist div{display:flex;gap:10px;font:.78rem var(--mono);padding:6px 0;border-bottom:1px solid var(--bd);cursor:pointer;animation:pop .5s both}.hist div:hover{color:var(--ac)}
+.hc{display:inline-block;font:.92rem var(--mono);width:1.05ch;animation:pop .5s both;color:var(--mu)}.hc.df{color:var(--no);font-weight:600}
+@keyframes pop{from{opacity:0;transform:translateY(-8px) scale(.6)}}.hg{word-break:break-all;line-height:1.7;letter-spacing:.4ch}
+.verdict{display:flex;gap:14px;align-items:center;border-radius:12px;padding:16px;border:1px solid var(--bd);margin-bottom:14px}.verdict svg{width:40px;height:40px;flex:none}
+.verdict.ok{border-color:var(--ok);color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,transparent);animation:bounce .55s}.verdict.no{border-color:var(--no);color:var(--no);background:color-mix(in srgb,var(--no) 10%,transparent);animation:shake .45s}
+.verdict.ok svg path{stroke-dasharray:30;stroke-dashoffset:30;animation:draw .6s .2s forwards}.verdict p{margin:0;color:var(--tx);font-size:.9rem}.verdict strong{display:block;font-size:1.05rem}
+@keyframes bounce{40%{transform:scale(1.04)}}@keyframes shake{25%{transform:translateX(-8px)}50%{transform:translateX(7px)}75%{transform:translateX(-4px)}}
+.meter{height:12px;background:var(--bd);border-radius:12px;overflow:hidden;margin:8px 0}.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ac),var(--no));transition:width 1.1s cubic-bezier(.2,.8,.2,1)}.big{font:700 2.4rem var(--mono)}
+.bm{display:grid;grid-template-columns:repeat(32,1fr);gap:3px}.bm i{aspect-ratio:1;border-radius:3px;background:var(--bd);animation:pop .4s both}.bm i.f{background:var(--no)}
+/* pipeline (scroll scrubbed) */
+#how{height:480vh;position:relative}.stick{position:sticky;top:0;height:100vh;padding-top:84px;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+.steps{display:flex;gap:8px;margin:12px 0}.steps div{flex:1;height:6px;border-radius:6px;background:var(--bd);overflow:hidden}.steps div i{display:block;height:100%;width:0;background:var(--ac)}
+.slabels{display:flex;gap:8px;font-size:.8rem;color:var(--mu)}.slabels span{flex:1;transition:.3s}.slabels span.on{color:var(--ac);font-weight:700}
+.bytes{display:flex;flex-wrap:wrap;gap:8px}.byte{border:1px solid var(--bd);border-radius:10px;padding:8px 10px;text-align:center;font:.8rem var(--mono);animation:pop .5s both}.byte b{display:block;font-size:1.3rem;color:var(--ac)}
+.blk{display:grid;grid-template-columns:repeat(16,1fr);gap:4px}.blk span{font:.7rem var(--mono);text-align:center;padding:6px 0;border-radius:6px;background:var(--bd);color:var(--mu);animation:pop .4s both}.blk .d{background:var(--ac);color:var(--on)}.blk .m{background:#f5a524;color:#111}.blk .l{background:var(--ok);color:var(--on)}
+.jars{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0}@media(max-width:620px){.jars{grid-template-columns:repeat(2,1fr)}}
+.jar{border:1px solid var(--bd);border-radius:12px;padding:10px;font:.9rem var(--mono)}.jar small{display:block;color:var(--mu)}.jar.f{animation:flash .4s}@keyframes flash{0%{background:var(--glow);transform:scale(1.05);border-color:var(--ac)}}
+.row{display:flex;gap:10px;font:.85rem var(--mono);padding:5px 0;border-bottom:1px solid var(--bd);animation:pop .5s both;flex-wrap:wrap}.row b{color:var(--ok)}
+.fh{font:600 clamp(.95rem,2.4vw,1.3rem)/1.5 var(--mono);word-break:break-all;margin-top:12px}
+/* bot + code */
+pre{background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:14px;overflow-x:auto;font:.78rem/1.6 var(--mono);margin:0}
+#fab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:70;width:54px;height:54px;border-radius:50%;border:0;background:var(--ac);color:var(--on);font-size:1.4rem;cursor:pointer;box-shadow:0 8px 24px var(--glow);animation:pulse 2.4s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 var(--ac)}70%,100%{box-shadow:0 0 0 16px transparent}}
+#bot{position:fixed;right:18px;bottom:calc(82px + env(safe-area-inset-bottom,0px));z-index:70;width:min(340px,calc(100vw - 36px));background:var(--card);border:1px solid var(--bd);border-radius:16px;display:flex;flex-direction:column;max-height:70vh;transform:translateY(20px) scale(.9);opacity:0;pointer-events:none;transform-origin:bottom right;transition:.3s cubic-bezier(.2,.8,.2,1);box-shadow:0 20px 60px rgba(0,0,0,.25)}
+#bot.on{transform:none;opacity:1;pointer-events:auto}
+#msgs{padding:14px;overflow-y:auto;flex:1;min-height:180px}.m{padding:9px 12px;border-radius:12px;margin-bottom:8px;font-size:.88rem;max-width:90%;animation:pop .35s both}.m.b{background:var(--bg)}.m.u{background:var(--ac);color:var(--on);margin-left:auto}
+#bot form{display:flex;gap:6px;padding:10px;border-top:1px solid var(--bd)}#bot input{flex:1}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,40px);background:var(--tx);color:var(--bg);padding:9px 18px;border-radius:99px;font-size:.88rem;opacity:0;transition:.35s;z-index:90;pointer-events:none}#toast.on{transform:translate(-50%,0);opacity:1}
+footer{padding:50px 0 90px;text-align:center;color:var(--mu);font-size:.85rem;position:relative;z-index:1}
+.hid{display:none!important}
+@media(prefers-reduced-motion:reduce){.cue i::after,#fab,.drop svg{animation:none!important}.rv,.rl,.rr{transform:none!important}html{scroll-behavior:auto}}
+/* games */
+.gl{background:color-mix(in srgb,var(--card) 72%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.btn:active,.chip:active{transform:scale(.96)}
+.gh{display:flex;gap:18px;flex-wrap:wrap;align-items:center;font:.85rem var(--mono);color:var(--mu);margin-bottom:10px}.gh b{color:var(--tx);font-size:1.05rem}
+.tbar{height:8px;background:var(--bd);border-radius:8px;overflow:hidden;margin:6px 0 14px}.tbar i{display:block;height:100%;background:linear-gradient(90deg,var(--ok),var(--ac),var(--no));transform-origin:left;will-change:transform}
+.gm{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}@media(max-width:780px){.gm{grid-template-columns:1fr}}
+#gc{width:100%;max-width:320px;aspect-ratio:1;display:block;border-radius:12px;background:var(--bg)}
+.combo{font:700 1.3rem var(--mono);color:var(--ac);display:inline-block;transition:transform .15s}.combo.pop{transform:scale(1.5)}
+.net{position:relative;height:96px;margin:6px 0}.ln{position:absolute;left:32px;right:32px;top:44px;height:3px;background:var(--bd);border-radius:3px}
+.node{position:absolute;top:18px;width:64px;height:52px;display:grid;place-items:center;border-radius:10px;border:1px solid var(--bd);background:var(--card);font:600 .68rem var(--mono);letter-spacing:.06em}
+.node small{position:absolute;top:56px;font:.65rem var(--mono);color:var(--mu);white-space:nowrap}
+.pkt{position:absolute;left:0;top:32px;width:34px;height:26px;border-radius:6px;background:var(--ac);will-change:transform;transform:translate3d(15px,0,0);display:grid;place-items:center;color:var(--on);font:.62rem var(--mono)}
+.zap{animation:zap .4s;border-color:var(--no)}@keyframes zap{25%{transform:translate3d(-5px,0,0) scale(1.1)}75%{transform:translate3d(5px,0,0) scale(1.1)}}
+.hz{color:#f5a524;font-weight:700}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:85}
+/* v3 polish */
+.g2{background:radial-gradient(circle,rgba(69,162,158,.2),transparent 65%)}
+body{background-image:radial-gradient(color-mix(in srgb,var(--tx) 10%,transparent) 1px,transparent 1px);background-size:26px 26px}
+.hero h1 span:nth-child(2) i{background:linear-gradient(90deg,var(--ac),var(--a2));-webkit-background-clip:text;background-clip:text;color:transparent}
+h2::after{content:"";display:block;width:56px;height:3px;margin-top:12px;border-radius:3px;background:var(--g)}
+.links a.on,.links a:hover,.btn.pri,.btn.on,.seg button.on,#pk{background:var(--g)}
+.btn.pri,.btn.on{border-color:transparent}
+.card:hover{border-color:color-mix(in srgb,var(--ac) 50%,var(--bd))}
+.btn:disabled{opacity:.4;pointer-events:none}
+.learn{margin:0 0 14px;padding:10px 14px;border-left:4px solid var(--a2);border-radius:8px;background:var(--glow);font-size:.92rem}
+.tips{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:18px}
+.tip{height:100%;background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:18px;transition:transform .3s,box-shadow .3s,border-color .3s}
+.tip:hover{transform:translate3d(0,-6px,0);border-color:var(--ac);box-shadow:0 16px 40px var(--glow)}
+.tip i{display:block;font:600 .85rem var(--mono);font-style:normal;color:var(--ac);letter-spacing:.12em;margin-bottom:8px}.tip p{margin:4px 0 0;color:var(--mu);font-size:.9rem}
+/* v4: HackTrap 3D + brighter look */
+.w{perspective:1400px}
+#rain{opacity:.3}:root[data-theme="light"] #rain{opacity:.14}
+.eyebrow{display:inline-block;margin:0 0 18px;padding:7px 16px;border-radius:99px;border:1px solid var(--ac);background:var(--glow);color:var(--ac);font:700 clamp(.82rem,1.6vw,1rem) var(--mono)}
+.scene{position:absolute;right:max(4vw,24px);top:50%;width:220px;height:220px;margin-top:-90px;perspective:900px;z-index:1;pointer-events:none}
+.cube{position:relative;width:200px;height:200px;transform-style:preserve-3d;will-change:transform}
+.face{position:absolute;inset:0;display:grid;place-items:center;border:2px solid var(--ac);border-radius:16px;background:color-mix(in srgb,var(--card) 72%,transparent);font:700 1.3rem var(--mono);color:var(--ac);letter-spacing:.08em;box-shadow:inset 0 0 40px var(--glow)}
+.f1{transform:translateZ(100px)}.f2{transform:rotateY(90deg) translateZ(100px)}.f3{transform:rotateY(180deg) translateZ(100px)}.f4{transform:rotateY(-90deg) translateZ(100px)}.f5{transform:rotateX(90deg) translateZ(100px)}.f6{transform:rotateX(-90deg) translateZ(100px)}
+
+.card{transition:border-color .25s,box-shadow .25s,rotate .25s ease-out}
+.card.rv{transition:opacity .8s cubic-bezier(.2,.7,.2,1) var(--d,0s),transform .8s cubic-bezier(.2,.7,.2,1) var(--d,0s),border-color .25s,box-shadow .25s,rotate .25s ease-out}
+.tip{transition:transform .3s,box-shadow .3s,border-color .3s,rotate .25s ease-out}
+.win{margin:12px 0;padding:12px 14px;border-radius:12px;background:var(--g);color:var(--on);font-weight:700;animation:pop .5s both}
+#pre{max-height:70vh;overflow:auto}
+.ring3d{perspective:900px;height:200px}
+.ring{position:relative;width:104px;height:64px;margin:50px auto 0;transform-style:preserve-3d;transition:transform .35s cubic-bezier(.2,.8,.2,1);will-change:transform}
+.reg{position:absolute;inset:0;border:1px solid var(--ac);border-radius:10px;background:var(--card);backface-visibility:hidden;font:.85rem var(--mono);text-align:center;padding:8px 4px;box-shadow:0 8px 24px var(--glow)}.reg small{display:block;color:var(--mu)}
+.bits{display:grid;grid-template-columns:repeat(32,1fr);gap:3px}.bits i{aspect-ratio:1;border-radius:2px;background:var(--bd)}.bits i.on{background:var(--ac)}
+/* v5: HackTrap look from the reference screenshot */
+body{font-size:17px}
+h1,h2,.brand{font-family:var(--disp);font-weight:400;text-transform:uppercase}
+h2{font-size:clamp(2.6rem,6.5vw,4.4rem);letter-spacing:.02em;line-height:1}
+.hero h1{font-size:clamp(4rem,13vw,9.5rem);letter-spacing:.01em;line-height:.92}
+.brand{font-size:1.6rem;letter-spacing:.06em}
+.links a,.chip,.btn,.seg button{text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+.links a{font-size:.76rem}.chip,.btn{font-size:.74rem}
+.tbar.done i{background:var(--ok)}
+#a1fill{transition:width .15s}
+
+/* v6 */
+h1,h2,.brand{font-weight:800;text-transform:none}
+h2{font-size:clamp(2rem,5vw,3.2rem);letter-spacing:-.035em;line-height:1.08}
+.hero h1{font-size:clamp(2.8rem,7.5vw,5.6rem);letter-spacing:-.045em;line-height:1.02}.hero h1 span{padding-bottom:.1em}
+.brand{font-size:1.15rem;letter-spacing:-.02em}
+.links a,.chip,.btn,.seg button{text-transform:none;letter-spacing:0;font-weight:600}
+.links a{font-size:.9rem}.chip,.btn{font-size:.85rem}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:32px;align-items:center}
+.scene{position:relative;right:auto;top:auto;margin:0;width:260px;height:260px;display:grid;place-items:center;pointer-events:auto;cursor:grab;justify-self:center}.scene:active{cursor:grabbing}
+.face{backface-visibility:hidden;background:color-mix(in srgb,var(--card) 90%,transparent);font-size:1.15rem}
+.dh{position:absolute;bottom:-6px;left:0;right:0;text-align:center;font:.75rem var(--mono);color:var(--mu)}
+@media(max-width:860px){.hero{grid-template-columns:1fr}.scene{width:210px;height:210px}}
+.demo{max-width:620px}.demo input{font:600 1.1rem var(--mono);margin:8px 0 12px}#hh{margin-top:0;line-height:1.7}
+.dm{height:6px;background:var(--bd);border-radius:6px;overflow:hidden;margin:12px 0 6px}.dm i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ac),var(--no));transition:width .6s cubic-bezier(.2,.8,.2,1)}.hq{margin-top:10px}
+.how3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 10px}@media(max-width:780px){.how3{grid-template-columns:1fr}}
+.how3 div{border:1px solid var(--bd);border-radius:12px;padding:12px 14px;background:var(--bg)}.how3 b{display:block;color:var(--ac);margin-bottom:2px}.how3 span{color:var(--mu);font-size:.9rem}
+.hh2{word-break:break-all;margin:2px 0 10px;font:.8rem var(--mono);color:var(--tx)}.dfc{color:var(--no);font-weight:700}
+.cmp{padding:9px 12px;border-radius:10px;font:600 .92rem var(--sans)}.cmp.ok{color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent)}.cmp.no{color:var(--no);background:color-mix(in srgb,var(--no) 12%,transparent)}
+.scene{cursor:default;width:260px}.bgrid{display:grid;grid-template-columns:repeat(16,1fr);gap:4px;width:100%}.bgrid i{aspect-ratio:1;border-radius:3px;background:var(--bd);transition:background .4s,transform .4s}.bgrid i.on{background:var(--a2)}.bgrid i.fl{background:var(--no);transform:scale(1.3)}
+.hero{grid-template-columns:1fr}
+#show .w{padding-top:30px;padding-bottom:30px}#sc{width:100%;aspect-ratio:2/1;display:block;border:1px solid var(--bd);border-radius:18px;background:color-mix(in srgb,var(--card) 70%,transparent);box-shadow:0 20px 60px var(--glow)}
+.scap{text-align:center;font:800 clamp(1.5rem,4.5vw,2.6rem) var(--disp);letter-spacing:-.03em;margin-top:20px;min-height:1.3em}.scap.pp{animation:capin .6s both}@keyframes capin{from{opacity:0;transform:translateY(14px)}}
+.lamp{position:absolute;top:-6px;right:-6px;width:12px;height:12px;border-radius:50%;background:var(--bd)}.lamp.on{background:var(--no);box-shadow:0 0 16px var(--no);animation:lb .3s 6}@keyframes lb{50%{opacity:.15}}
+.pkt{transition:background .25s}
+.tick{overflow:hidden;border-block:1px solid var(--bd);padding:12px 0;position:relative;z-index:1;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.tk{display:flex;width:max-content;font:.8rem var(--mono);color:var(--mu);animation:tk 60s linear infinite}.tk span{white-space:nowrap;margin-right:44px}.tk b{color:var(--ac);margin-right:10px}@keyframes tk{to{transform:translateX(-50%)}}
+.hero h1 span:nth-child(2) i{background-image:linear-gradient(90deg,var(--ac),var(--a2),var(--ac));background-size:200% 100%;animation:up .9s cubic-bezier(.2,.8,.2,1) .15s forwards,sh 5s linear 1.2s infinite}@keyframes sh{to{background-position:-200% 0}}
+h2.rv::after{width:0;transition:width .9s .35s cubic-bezier(.2,.8,.2,1)}h2.rv.in::after{width:56px}
+.slogan{font:800 clamp(1.8rem,5.5vw,3.6rem)/1.15 var(--disp);letter-spacing:-.035em;margin:0}.slogan span{background:var(--g);-webkit-background-clip:text;background-clip:text;color:transparent;position:relative;display:inline-block}
+.slogan span::after{content:"";position:absolute;right:-.4em;top:.12em;width:.2em;height:.2em;border-radius:50%;background:var(--no);box-shadow:0 0 14px var(--no);animation:lb 1s infinite}
+.logo{width:28px;height:28px;overflow:visible;fill:color-mix(in srgb,var(--ac) 14%,transparent)}.logo path+path{fill:none}
+h2{font-size:clamp(1.7rem,3.8vw,2.5rem)}
+.links{gap:4px}.links a{padding:4px 11px;font-size:.85rem;border:1px solid transparent;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.links a.on,.links a:hover{color:var(--ac);background:linear-gradient(180deg,color-mix(in srgb,var(--ac) 22%,transparent),color-mix(in srgb,var(--ac) 8%,transparent));border-color:color-mix(in srgb,var(--ac) 38%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 4px 14px var(--glow)}
+.eyebrow{position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:10px;margin:0 0 22px;padding:7px 16px 7px 13px;border:1px solid color-mix(in srgb,var(--ac) 30%,transparent);background:linear-gradient(180deg,color-mix(in srgb,var(--ac) 14%,transparent),color-mix(in srgb,var(--ac) 4%,transparent));-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:inset 0 1px 0 rgba(255,255,255,.18);color:var(--mu);font:500 .88rem var(--sans);letter-spacing:.01em}
+.eyebrow b{color:var(--tx);font-weight:600}
+.eyebrow::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--no);box-shadow:0 0 10px var(--no);animation:lb 1.4s infinite}
+.eyebrow::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.2) 50%,transparent 70%);transform:translateX(-120%);animation:shn 4.5s 1.5s infinite}@keyframes shn{to{transform:translateX(120%)}}
+.hero h1{display:inline-block;vertical-align:top;position:relative}
+.hero h1 span:nth-child(1) i,.hero h1 span:nth-child(2) i{background-repeat:no-repeat;background-size:250% 100%,100% 100%;-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero h1 span:nth-child(1) i{background-image:linear-gradient(100deg,transparent 38%,rgba(255,255,255,.9) 50%,transparent 62%),linear-gradient(var(--tx),var(--tx));background-position:100% 0,0 0;animation:up .9s cubic-bezier(.2,.8,.2,1) forwards,shine 4.5s ease-in-out 1.6s infinite}
+.hero h1 span:nth-child(2) i{background-image:linear-gradient(100deg,transparent 38%,rgba(255,255,255,.95) 50%,transparent 62%),linear-gradient(90deg,var(--ac),var(--a2));background-position:100% 0,0 0;animation:up .9s cubic-bezier(.2,.8,.2,1) .15s forwards,shine 4.5s ease-in-out 2.1s infinite}
+@keyframes shine{0%{background-position:100% 0,0 0}55%,100%{background-position:0% 0,0 0}}
+.hero h1::before,.hero h1::after{content:"";position:absolute;top:-4px;bottom:-4px;pointer-events:none;opacity:0;animation:scan 6s 2.4s infinite}
+.hero h1::after{width:2px;background:var(--ac);box-shadow:0 0 16px 3px var(--ac)}
+.hero h1::before{width:70px;margin-left:-70px;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--ac) 22%,transparent))}
+@keyframes scan{0%{left:0;opacity:0}6%{opacity:1}42%{left:100%;opacity:1}48%,100%{left:100%;opacity:0}}
+.hero{grid-template-columns:minmax(0,1fr)}.hl{min-width:0}
+.hero h1{display:block;width:fit-content;max-width:100%;vertical-align:baseline;clip-path:inset(-8px -6px -8px -6px)}
+.cue{flex-direction:column;justify-content:center;align-items:center;gap:7px;width:100%;margin-top:44px;font-size:.74rem;letter-spacing:.02em;opacity:.85}
+.cue i{width:16px;height:26px;border-width:1.5px;border-radius:9px}
+.cue i::after{top:4px;width:3px;height:5px;margin-left:-1.5px;animation:wh2 1.6s infinite}@keyframes wh2{70%{transform:translateY(8px);opacity:0}}
+.cue i{order:-1;animation:mfloat 2.4s ease-in-out infinite}
+@keyframes mfloat{0%,100%{transform:translateY(0);border-color:var(--mu);box-shadow:0 0 0 0 transparent}50%{transform:translateY(-4px);border-color:var(--ac);box-shadow:0 0 14px color-mix(in srgb,var(--ac) 45%,transparent)}}
+.cue::before,.cue::after{content:"";order:1;width:8px;height:8px;margin-top:-4px;border-right:2px solid var(--ac);border-bottom:2px solid var(--ac);opacity:0;transform:rotate(45deg);animation:chev 1.6s infinite}
+.cue::after{margin-top:-8px;animation-delay:.25s}
+@keyframes chev{0%{opacity:0;transform:translateY(-6px) rotate(45deg)}50%{opacity:1}100%{opacity:0;transform:translateY(6px) rotate(45deg)}}
+</style>
+</head>
+<body>
+<div id="sp"></div><div class="glow g1" id="g1"></div><div class="glow g2" id="g2"></div>
+<header><div class="hin">
+ <a class="brand" href="#top"><svg class="logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" d="M12 2.6L4.5 5.8v5.9c0 4.6 3.1 8.4 7.5 9.7 4.4-1.3 7.5-5.1 7.5-9.7V5.8L12 2.6z"/><path pathLength="1" d="M8.6 12.2l2.5 2.5 4.4-5"/></svg>HackTrap</a>
+ <nav class="links" id="links"><a href="#simple">Simple</a><a href="#make">Fingerprint</a><a href="#compare">Compare</a><a href="#verify">Verify</a><a href="#how">How it works</a><a href="#games">Play &amp; Learn</a><a href="#code">Code</a></nav>
+ <div class="pills" id="pills"><span id="pk"></span><button data-a="SHA-1">SHA-1</button><button data-a="SHA-256" class="on">SHA-256</button><button data-a="SHA-384">SHA-384</button><button data-a="SHA-512">SHA-512</button></div>
+ <button class="theme" id="theme" type="button">Theme</button>
+</div></header>
+
+<section id="top"><canvas id="rain"></canvas><div class="w hero"><div class="hl">
+ <p class="eyebrow rv in">One flipped bit. <b>Game over for tampering.</b></p>
+ <h1><span><i>Every file has</i></span><span><i>a fingerprint.</i></span></h1>
+  <div class="demo rv in" style="--d:.4s"><div>Input: <b id="hw"></b><span class="cur"></span></div><div id="hh"></div><div id="hd" class="note" style="margin-top:8px;min-height:1.5em"></div></div>
+ <div class="cue rv in" style="--d:1s"><i></i>Scroll to explore</div></div></div></section>
+
+<section id="show"><div class="w"><canvas id="sc" role="img" aria-label="A file goes into SHA-256, a fingerprint comes out, one changed letter flips half of it"></canvas><div id="scap" class="scap"></div></div></section>
+
+<section id="simple"><div class="w pad">
+ <h2 class="rv">Meet the hash</h2><p class="sub rv" style="--d:.1s">A <b>hash</b> is a fingerprint for any text or file.</p>
+ <div class="card gl rv" style="--d:.15s"><div class="note">Type anything</div>
+  <input type="text" id="sIn" value="I love programming" maxlength="60" spellcheck="false" aria-label="Type anything" style="margin:8px 0">
+  <div class="mono" id="sOut" style="word-break:break-all;color:var(--ac);font-size:.95rem;min-height:3.2em"></div><div class="note" id="sNote"></div></div>
+ <div class="tips">
+  <div class="rv" style="--d:.1s"><div class="tip"><i>01</i><h3>One way</h3><p>Fruit becomes a smoothie. Never the reverse.</p></div></div>
+  <div class="rv" style="--d:.2s"><div class="tip"><i>02</i><h3>Fixed size</h3><p>A word or a movie: always 64 characters.</p></div></div>
+  <div class="rv" style="--d:.3s"><div class="tip"><i>03</i><h3>Tiny edit, new hash</h3><p>One letter changes everything.</p></div></div>
+  <div class="rv" style="--d:.4s"><div class="tip"><i>04</i><h3>Catches tampering</h3><p>Same hash, untouched file.</p></div></div>
+ </div>
+</div></section>
+
+<section id="make"><div class="w pad">
+ <h2 class="rv">Get a fingerprint</h2><p class="sub rv" style="--d:.1s">Same input, same hash. One letter changes everything.</p>
+ <div class="grid">
+  <div class="card rv rl"><div class="seg" id="aSeg"><button class="on" data-m="text">Type text</button><button data-m="file">Drop a file</button></div>
+   <div id="aText"><button class="chip" data-p="Hello, World!">Hello, World!</button><button class="chip" data-p="My Secret File">My Secret File</button><button class="chip" data-p="">Empty</button>
+    <textarea id="aIn" rows="5" spellcheck="false">Hello, World!</textarea></div>
+   <div id="aFile" class="hid"><div class="drop" id="aDrop" tabindex="0"><input type="file" id="aPick" class="hid"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>Drop a file or <b>browse</b><div class="note" id="aName"></div></div><div class="prog" id="aProg"><i></i></div></div>
+   <div class="meta"><span id="mSize"></span><span id="mTime"></span></div></div>
+  <div class="card rv rr"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap"><h3>All fingerprints</h3><div><button class="chip" id="case" type="button">UPPERCASE</button><button class="chip" id="save" type="button">Save to history</button></div></div><div id="all"></div></div>
+ </div>
+ <div class="card rv"><h3>History</h3><div class="note" id="hnote">Saved hashes appear here. Click to copy.</div><div class="hist" id="hist"></div></div>
+</div></section>
+
+<section id="compare"><div class="w pad">
+ <h2 class="rv">Compare two items</h2><p class="sub rv" style="--d:.1s">Changed characters turn red. Flipped bits light up.</p>
+ <div class="rv"><button class="chip" data-c="Hello World|Hello World">Same text</button><button class="chip" data-c="Hello World|hello World">One capital letter</button><button class="chip" data-c="admin|admin ">One extra space</button></div>
+ <div class="grid">
+  <div class="card rv rl"><h3>Item A</h3><div class="seg" id="bASeg"><button class="on" data-m="text">Text</button><button data-m="file">File</button></div><div id="bAFile" class="hid"><div class="drop" id="bADrop" tabindex="0"><input type="file" id="bAPick" class="hid">Drop a file or <b>browse</b><div class="note" id="bAName"></div></div></div><textarea id="bA" rows="3" spellcheck="false">Hello World</textarea><div class="hg mono" id="hA" style="margin-top:12px"></div></div>
+  <div class="card rv rr"><h3>Item B</h3><div class="seg" id="bBSeg"><button class="on" data-m="text">Text</button><button data-m="file">File</button></div><div id="bBFile" class="hid"><div class="drop" id="bBDrop" tabindex="0"><input type="file" id="bBPick" class="hid">Drop a file or <b>browse</b><div class="note" id="bBName"></div></div></div><textarea id="bB" rows="3" spellcheck="false">hello World</textarea><div class="hg mono" id="hB" style="margin-top:12px"></div></div>
+ </div>
+ <div id="bv" class="verdict rv"></div>
+ <div class="grid"><div class="card rv"><div class="note">How different are the fingerprints?</div><div class="big" id="pct">0%</div><div class="meter"><i id="mf"></i></div><div class="meta"><span id="chg"></span><span id="bits"></span></div></div>
+ <div class="card rv" style="--d:.1s"><div class="note" style="margin-bottom:8px">Bit grid: red squares flipped between A and B</div><div class="bm" id="bm"></div></div></div>
+</div></section>
+
+<section id="verify"><div class="w pad">
+ <h2 class="rv">Verify a file</h2><p class="sub rv" style="--d:.1s">Paste the expected hash. Add text or a file.</p>
+ <div class="grid">
+  <div class="card rv rl"><input type="text" id="cExp" placeholder="Paste the expected hash here" spellcheck="false"><div class="note" id="cAlgo" style="margin:6px 0 14px">Waiting for a hash</div>
+   <div class="seg" id="cSeg"><button class="on" data-m="text">Text</button><button data-m="file">File</button></div>
+   <textarea id="cIn" rows="4" placeholder="Paste text to check" spellcheck="false"></textarea>
+   <div id="cFile" class="hid"><div class="drop" id="cDrop" tabindex="0"><input type="file" id="cPick" class="hid">Drop your file or <b>browse</b><div class="note" id="cName"></div></div></div>
+   <div style="margin-top:10px"><button class="chip" id="sample" type="button">Try a sample check</button></div></div>
+  <div class="card rv rr"><h3>Result</h3><div id="cv" class="verdict"></div><div class="note">Computed</div><div class="mono" id="cGot" style="word-break:break-all;font-size:.82rem;margin-bottom:10px">…</div><div class="note">Expected</div><div class="mono" id="cWant" style="word-break:break-all;font-size:.82rem">…</div></div>
+ </div>
+</div></section>
+
+<section id="how"><div class="stick"><div class="w" style="width:100%">
+ <h2>SHA-256, step by step</h2>
+ <input type="text" id="dIn" value="abc" maxlength="55" spellcheck="false" aria-label="Word to hash" style="max-width:360px">
+ <div class="steps" id="steps"><div><i></i></div><div><i></i></div><div><i></i></div><div><i></i></div></div>
+ <div class="slabels" id="slab"><span class="on">1. Letters to bytes</span><span>2. Fill the 64-byte box</span><span>3. Mix 64 rounds</span><span>4. Final fingerprint</span></div>
+ <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px"><div class="seg" id="mixSeg" style="margin:0"><button class="on" data-m="jars">Jars</button><button data-m="ring">3D Ring</button><button data-m="bits">Bit Storm</button></div><button class="btn pri" id="vidBtn" type="button" style="margin:0">Replay</button><span class="note">Type a word to replay.</span></div>
+ <div class="card" id="stage" style="margin-top:14px;min-height:260px"></div>
+</div></div></section>
+
+<section id="games"><div class="w pad">
+ <h2 class="rv">Play &amp; Learn</h2><p class="sub rv" style="--d:.1s">Two games. Learn by playing.</p>
+ <div class="seg rv" id="gSeg"><button class="on" data-m="1">1. Avalanche Sniper</button><button data-m="2">2. Beat the Hacker</button></div>
+
+ <div id="gp1" class="card gl"><p class="learn"><b>You learn:</b> one letter flips about half the hash bits. That is the <b>avalanche effect</b>.</p>
+  <div class="gh"><span>Start: <b id="a1s"></b></span><span>Target: <b id="a1t"></b></span><span>Edits left: <b id="a1e">4</b></span><span>Time: <b id="a1tm">15.0</b>s</span><span>Score: <b id="a1sc">0</b></span><span>Combo ×<span class="combo" id="a1c">1</span></span></div>
+  <div class="tbar"><i id="a1b"></i></div>
+  <div class="gm"><div>
+   <input type="text" id="a1in" maxlength="24" spellcheck="false" disabled aria-label="Mutate this text">
+   <div style="margin:12px 0"><button class="btn pri" id="a1go" type="button">Start (15 s)</button><button class="chip" id="a1nx" type="button">New challenge</button></div>
+   <div id="a1win" class="win hid"></div><div class="big" id="a1p">0.0%</div><div class="meter" style="position:relative"><i id="a1fill"></i><b id="a1tick" style="position:absolute;top:0;bottom:0;width:3px;background:var(--tx)"></b></div><div class="note" id="a1m"></div>
+  </div><canvas id="gc"></canvas></div>
+ </div>
+
+ <div id="gp2" class="card gl hid"><p class="learn"><b>You learn:</b> same hash means safe. Different hash means tampered.</p>
+  <div class="how3"><div><b>1. Client sends</b><span>A file, plus its hash.</span></div><div><b>2. Hacker may strike</b><span>Half the time he changes one letter. A red light blinks when he does.</span></div><div><b>3. You are the server</b><span>Hash the file you got. Same as the hash that came with it? Accept. Different? Reject.</span></div></div><p class="note" style="margin-top:0">Why it works: a hacker can edit the file, but cannot make the new file produce the old hash.</p>
+  <div class="gh"><span>Round <b id="b2r">0</b></span><span>Score <b id="b2s">0</b></span><span>Streak <b id="b2k">0</b></span><span>Time <b id="b2t">--</b></span></div>
+  <div class="net" id="net"><div class="ln"></div>
+   <div class="node" style="left:0">CLIENT<small>client.cpp</small></div>
+   <div class="node" id="hk" style="left:calc(50% - 32px)">HACKER<i class="lamp" id="lamp"></i><small>Man-in-the-Middle</small></div>
+   <div class="node" style="right:0">SERVER<small>server.cpp :8080</small></div>
+   <div class="pkt" id="pkt">TCP</div></div>
+  <div class="tbar"><i id="b2b"></i></div>
+  <div id="b2panel" class="hid"><div class="note">What the server received</div><pre id="b2pay" style="white-space:pre-wrap;word-break:break-all"></pre>
+   <div style="margin:12px 0"><button class="btn" id="b2calc" type="button">Check the hash</button><button class="btn pri" id="b2ok" type="button">Accept</button><button class="btn" id="b2no" type="button" style="border-color:var(--no);color:var(--no)">Reject</button></div>
+   <div class="mono note" id="b2got" style="word-break:break-all"></div></div>
+  <div id="b2fb" style="font-weight:600;margin:8px 0"></div>
+  <button class="btn pri" id="b2go" type="button">Send first packet</button>
+  <label class="note"><input type="checkbox" id="b2tg"> Show the server.cpp logic</label><br><label class="note"><input type="checkbox" id="b2easy" checked> Hacker alarm: red light blinks when he strikes</label>
+  <pre id="b2code" class="hid" style="margin-top:10px">string fileContents = receivedData.substr(0, delimiterPos);
+string receivedHash = receivedData.substr(delimiterPos + 11);
+string computedHash = calculateSHA256(fileContents);
+
+<b class="hz">if (trim(computedHash) == trim(receivedHash))</b> {
+    cout &lt;&lt; "=======================================================\n";
+    cout &lt;&lt; "Correct! Nothing was changed, so the hashes match.\n";
+    cout &lt;&lt; "=======================================================\n";
+} else {
+    cout &lt;&lt; "=======================================================\n";
+    cout &lt;&lt; "Wrong! The hacker changed, so the hashes does not match\n";
+    cout &lt;&lt; "=======================================================\n";
+}
+
+<span id="b2live">// Press "Check the hash" to see this condition evaluated live.</span></pre>
+ </div>
+
+ </div></section>
+
+<section id="code"><div class="w pad">
+ <h2 class="rv">Under the hood</h2><p class="sub rv" style="--d:.1s">Browser JS and our C++ client and server.</p>
+ <div class="card rv"><div class="seg" id="cSegCode"><button class="on" data-m="js">Browser (JS)</button><button data-m="client">Client (client.cpp)</button><button data-m="server">Server (server.cpp)</button></div>
+ <p class="note" style="margin:0 0 10px">Team: <b>Ahmed Saleem</b> (2603540) · <b>Minahil Ishfaq</b> (2603534) · <b>Sardar Maaz</b> (2603639)</p><button class="chip" id="cc" type="button">Copy code</button><pre id="pre"></pre></div>
+</div></section>
+<section id="end"><div class="w" style="padding:90px 18px 50px;text-align:center"><p class="slogan rv">Where the hacker sets a plan,</p><p class="slogan rv" style="--d:.25s"><span>HackTrap sets the trap.</span></p></div></section>
+<footer>HackTrap · Ahmed Saleem, Minahil Ishfaq, Sardar Maaz · Nothing leaves your device</footer>
+
+<button id="fab" type="button" aria-label="Open SHA-Bot">🤖</button>
+<div id="bot"><div id="msgs"></div><div style="padding:0 10px"><button class="chip" data-q="reverse">Can a hash be reversed?</button><button class="chip" data-q="why">Why does 1 letter change all?</button><button class="chip" data-q="which">Which type should I use?</button></div>
+<form id="bf"><input type="text" id="bi" placeholder="Ask in plain words" autocomplete="off"><button class="btn pri" style="margin:0">Send</button></form></div>
+<div id="toast"></div><canvas id="fx"></canvas>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const enc=new TextEncoder(),RM=matchMedia('(prefers-reduced-motion:reduce)').matches,ALGOS=['SHA-1','SHA-256','SHA-384','SHA-512'];
+const BY={40:'SHA-1',64:'SHA-256',96:'SHA-384',128:'SHA-512'};
+let algo='SHA-256',upper=false,aMode='text',aBuf=null,aName='text',cMode='text',cBuf=null,hist=[],cur={};
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+const H=async(d,a=algo)=>hex(await crypto.subtle.digest(a,d));
+const size=n=>n<1024?n+' B':n<1048576?(n/1024).toFixed(2)+' KB':(n/1048576).toFixed(2)+' MB';
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),1800)}
+const copy=async t=>{try{await navigator.clipboard.writeText(t);toast('Copied to clipboard')}catch(e){toast('Select the text and copy it manually')}};
+function scramble(el,t,dur=800){cancelAnimationFrame(el._r);const s=performance.now(),n=t.length,ch='0123456789abcdef';
+ (function f(now){const p=Math.min(1,(now-s)/dur),k=Math.floor(p*n);let o=t.slice(0,k);for(let i=k;i<n;i++)o+=ch[Math.random()*16|0];el.textContent=o;if(p<1)el._r=requestAnimationFrame(f)})(s)}
+function count(el,to,suf=''){const s=performance.now(),from=parseFloat(el.dataset.v||0);el.dataset.v=to;(function f(now){const p=Math.min(1,(now-s)/900);el.textContent=(from+(to-from)*p).toFixed(1)+suf;if(p<1)requestAnimationFrame(f)})(s)}
+/* every animation runs on this: requestAnimationFrame with delta time (dt, in seconds) */
+function frames(fn){let last=performance.now(),id,dead=false;const f=now=>{if(dead)return;const dt=Math.min(.05,(now-last)/1000);last=now;if(fn(dt)===false)dead=true;else id=requestAnimationFrame(f)};id=requestAnimationFrame(f);return()=>{dead=true;cancelAnimationFrame(id)}}
+const mv=(bar,el)=>{bar.style.left=el.offsetLeft+'px';bar.style.width=el.offsetWidth+'px'};
+
+/* chrome: theme, algo pills, progress, reveals, parallax, active links */
+$('#theme').onclick=()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme==='light'?'dark':'light'};
+$$('#pills button').forEach(b=>b.onclick=()=>{algo=b.dataset.a;$$('#pills button').forEach(x=>x.classList.toggle('on',x===b));mv($('#pk'),b);runB();runC()});
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.15});$$('.rv').forEach(e=>io.observe(e));
+const lio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)$$('#links a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id))}),{rootMargin:'-45% 0px -50% 0px'});$$('section[id]').forEach(s=>lio.observe(s));
+const how=$('#how'),SP=$('#sp'),G1=$('#g1'),G2=$('#g2');let lastStage=0;
+function onScroll(){const y=scrollY,mx=document.documentElement.scrollHeight-innerHeight;SP.style.transform=`scaleX(${mx>0?y/mx:0})`;
+ G1.style.transform=`translate3d(0,${y*.15}px,0)`;G2.style.transform=`translate3d(0,${-y*.1}px,0)`;
+ const r=how.getBoundingClientRect(),p=Math.min(1,Math.max(0,-r.top/(how.offsetHeight-innerHeight)));if(!VID.on)scrub(p)}
+let tick=false;addEventListener('scroll',()=>{if(!tick){tick=true;requestAnimationFrame(()=>{tick=false;onScroll()})}},{passive:true});
+
+/* hero: typing demo + hex rain */
+(async()=>{const w=['Hello','hello','Hello!','Hello, World'];let i=0,prev='';for(;;){const t=w[i++%w.length],el=$('#hw'),hh=$('#hh'),hd=$('#hd');el.textContent='';hd.textContent='';
+ for(const c of t){el.textContent+=c;await sleep(110)}const h=await H(enc.encode(t),'SHA-256');scramble(hh,h,700);await sleep(760);
+ let df=0;hh.innerHTML=[...h].map((c,k)=>{const d=prev&&prev[k]!==c;if(d)df++;return`<span class="hc ${d?'df':''}" style="animation:none">${c}</span>`}).join('');
+ if(prev)hd.innerHTML=`<b style="color:var(--no)">${df} of 64</b> characters changed from one small edit`;prev=h;await sleep(2300)}})();
+(async()=>{const cv=$('#sc'),cx=cv.getContext('2d'),cap=$('#scap'),W=960,HH=480;
+const hA=await H(enc.encode('Hello, World'),'SHA-256'),hB=await H(enc.encode('Hello, world'),'SHA-256'),bA=bitsOf(hA),bB=bitsOf(hB);
+const order=[...Array(256).keys()].sort(()=>Math.random()-.5),rank=[];order.forEach((v,j)=>rank[v]=j);
+const CAP=['Any file goes in','SHA-256 mixes it','Out comes a fingerprint','Now change one letter','Half the fingerprint flips'];
+let vis=true,t=0,ph=-1;new IntersectionObserver(e=>vis=e[0].isIntersecting).observe(cv);
+const fit=()=>{const d=Math.min(devicePixelRatio||1,2);cv.width=cv.clientWidth*d;cv.height=cv.clientHeight*d};fit();addEventListener('resize',fit);
+const cs=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim(),ease=x=>x<0?0:x>1?1:x*x*(3-2*x),sg=(a,b)=>ease((t-a)/(b-a));
+const stream=(x1,x2,y,n,sp,ac)=>{cx.fillStyle=ac;for(let i=0;i<n;i++){const u=(t*sp+i/n)%1;cx.globalAlpha=Math.sin(u*Math.PI);cx.fillRect(x1+(x2-x1)*u,y+Math.sin(i*7.3)*46*(1-u),6,6)}cx.globalAlpha=1};
+frames(dt=>{if(!vis||document.hidden)return;t=(t+dt)%15;
+ const ac=cs('--ac'),no=cs('--no'),mu=cs('--mu'),bd=cs('--bd'),card=cs('--card'),tx=cs('--tx'),k=cv.width/W;
+ cx.setTransform(k,0,0,k,0,0);cx.clearRect(0,0,W,HH);const fade=t>14?15-t:1,A=fade*Math.min(1,t*2);cx.globalAlpha=A;
+ const p=t<3?0:t<6?1:t<8?2:t<10.5?3:4;if(p!==ph){ph=p;cap.textContent=CAP[p];cap.classList.remove('pp');void cap.offsetWidth;cap.classList.add('pp')}
+ const run=(t>3&&t<8)||(t>10.5&&t<13.5),tam=t>8.8,ds=sg(0,1);
+ cx.save();cx.translate(40-60*(1-ds),0);cx.globalAlpha=A*ds;cx.fillStyle=card;cx.strokeStyle=bd;cx.lineWidth=2;cx.beginPath();cx.roundRect(0,110,200,260,14);cx.fill();cx.stroke();
+ [150,120,160,90,140,110,150,70].forEach((w,i)=>{cx.fillStyle=bd;cx.fillRect(22,140+i*26,w,8)});
+ if(tam){const pu=1+.4*Math.sin((t-8.8)*9)*Math.max(0,1-(t-8.8)/1.2);cx.fillStyle=no;cx.fillRect(22+90+8-4*(pu-1)*5,140+3*26-3-2*(pu-1)*5,14*pu,14*pu)}
+ cx.fillStyle=tam?no:mu;cx.font='14px monospace';cx.textAlign='left';cx.fillText(tam?'1 letter changed':'Your file',0,396);cx.restore();
+ cx.globalAlpha=A;if(run){stream(250,420,240,26,.9,ac);stream(540,680,240,22,.9,ac)}
+ cx.save();cx.translate(480,240);cx.globalAlpha=A*(.12+.12*(run?1:0));cx.fillStyle=ac;cx.beginPath();cx.arc(0,0,100,0,7);cx.fill();cx.globalAlpha=A;
+ for(let q=0;q<3;q++){cx.save();cx.rotate(t*(run?6:1.2)*(q%2?-1:1)*(1+q*.4));cx.strokeStyle=ac;cx.lineWidth=3;cx.setLineDash([18+q*10,14]);cx.beginPath();cx.arc(0,0,52+q*16,0,7);cx.stroke();cx.restore()}
+ cx.fillStyle=tx;cx.font='800 22px Sora, sans-serif';cx.textAlign='center';cx.fillText('SHA-256',0,8);cx.restore();
+ const rev=t>=10.5?256:sg(5.5,8)*256,fl=sg(10.5,13)*256;let nf=0;
+ for(let i=0;i<256;i++){const rk=rank[i],x=690+(i%16)*12,y=140+(i>>4)*12;let c=bd,a=.25,z=10;
+  if(rk<rev&&t>5.5){c=bA[i]?ac:bd;a=bA[i]?1:.55}
+  if(t>10.5&&bA[i]!==bB[i]&&rk<fl){c=no;a=1;z=10+7*Math.max(0,1-(fl-rk)/25);nf++}
+  cx.globalAlpha=A*a;cx.fillStyle=c;cx.fillRect(x+5-z/2,y+5-z/2,z,z)}
+ cx.globalAlpha=A;cx.textAlign='left';cx.font='14px monospace';cx.fillStyle=nf?no:mu;cx.fillText(nf?nf+' bits flipped':(t>5.5?'256 bits':'Fingerprint'),690,128);
+ if(t>7){cx.fillStyle=t>10.5?no:tx;cx.fillText((t>10.5?hB:hA).slice(0,16)+'…',690,350)}})})();
+(function(){const c=$('#rain'),x=c.getContext('2d');let cols,drops,rows,c1,c2,col,vis=true;
+ const color=()=>col=getComputedStyle(document.documentElement).getPropertyValue('--ac');
+ const rs=()=>{c.width=innerWidth;c.height=innerHeight;cols=Math.floor(c.width/18);drops=Array.from({length:cols},()=>Math.random()*c.height/18);rows=drops.map(Math.floor);c1=drops.map(()=>'0');c2=c1.slice();x.font='14px monospace';color()};rs();addEventListener('resize',rs);
+ new IntersectionObserver(e=>vis=e[0].isIntersecting).observe(c);$('#theme').addEventListener('click',()=>setTimeout(color,0));
+ frames(dt=>{if(!vis||document.hidden)return;x.clearRect(0,0,c.width,c.height);x.fillStyle=col;
+  drops.forEach((d,i)=>{const r=Math.floor(d);if(r!==rows[i]){rows[i]=r;c2[i]=c1[i];c1[i]='0123456789abcdef'[Math.random()*16|0]}
+   x.globalAlpha=.9;x.fillText(c1[i],i*18,d*18);x.globalAlpha=.4;x.fillText(c2[i],i*18,d*18-18);
+   drops[i]=d*18>c.height&&Math.random()<dt*.5?0:d+5.8*dt})})})();
+
+/* segments + drop */
+function seg(id,fn){$$(id+' button').forEach(b=>b.onclick=()=>{$$(id+' button').forEach(x=>x.classList.toggle('on',x===b));fn(b.dataset.m)})}
+function drop(zone,pick,cb){const z=$(zone),p=$(pick);z.onclick=()=>p.click();z.ondragover=e=>{e.preventDefault();z.classList.add('over')};z.ondragleave=()=>z.classList.remove('over');
+ z.ondrop=e=>{e.preventDefault();z.classList.remove('over');e.dataTransfer.files[0]&&cb(e.dataTransfer.files[0])};z.onkeydown=e=>{if(e.key==='Enter')p.click()};p.onchange=()=>p.files[0]&&cb(p.files[0])}
+
+/* A */
+async function runA(){const t0=performance.now(),d=aMode==='text'?enc.encode($('#aIn').value):aBuf;
+ if(!d){$('#all').innerHTML='<div class="note" style="padding:12px 0">Drop a file to see its fingerprints.</div>';return}
+ const hs=await Promise.all(ALGOS.map(a=>H(d,a)));cur={hs,d:d.byteLength};
+ const el=$('#all');if(!el.children.length||!el.querySelector('.ar'))el.innerHTML=ALGOS.map(a=>`<div class="ar"><b>${a}</b><span></span><button class="chip" style="margin:0">Copy</button></div>`).join('');
+ $$('#all .ar').forEach((r,i)=>{const s=r.querySelector('span'),v=upper?hs[i].toUpperCase():hs[i];scramble(s,v);r.querySelector('button').onclick=()=>copy(v)});
+ $('#mSize').textContent='Input: '+size(d.byteLength);$('#mTime').textContent='Time: '+(performance.now()-t0).toFixed(1)+' ms'}
+$('#aIn').oninput=runA;$$('[data-p]').forEach(b=>b.onclick=()=>{$('#aIn').value=b.dataset.p;runA()});
+seg('#aSeg',m=>{aMode=m;$('#aText').classList.toggle('hid',m!=='text');$('#aFile').classList.toggle('hid',m==='text');runA()});
+drop('#aDrop','#aPick',async f=>{aName=f.name;$('#aName').textContent=f.name+' · '+size(f.size);const p=$('#aProg');p.classList.remove('on');void p.offsetWidth;p.classList.add('on');aBuf=await f.arrayBuffer();runA()});
+$('#case').onclick=()=>{upper=!upper;$('#case').textContent=upper?'lowercase':'UPPERCASE';runA()};
+$('#save').onclick=()=>{if(!cur.hs)return;const i=ALGOS.indexOf(algo),nm=aMode==='text'?'"'+$('#aIn').value.slice(0,18)+'"':aName;hist.unshift({nm,a:algo,h:cur.hs[i]});hist=hist.slice(0,8);
+ $('#hnote').classList.add('hid');$('#hist').innerHTML=hist.map(h=>`<div data-h="${h.h}"><b>${h.a}</b><span>${h.nm.replace(/</g,'&lt;')}</span><span>${h.h.slice(0,24)}…</span></div>`).join('');
+ $$('#hist div').forEach(d=>d.onclick=()=>copy(d.dataset.h));toast('Saved to history')};
+
+/* B */
+const bM={A:'text',B:'text'},bF={};const bd=x=>bM[x]==='text'?enc.encode($('#b'+x).value):bF[x]||new Uint8Array(0);
+async function runB(){const a=await H(bd('A')),b=await H(bd('B'));let df=0,bits=0,bm='';
+ const g=(s,o)=>[...s].map((c,i)=>{const x=c!==o[i];if(x)df++;return`<span class="hc ${x?'df':''}" style="animation-delay:${i*9}ms">${c}</span>`}).join('');
+ $('#hA').innerHTML=g(a,b);df=0;$('#hB').innerHTML=g(b,a);
+ for(let i=0;i<a.length;i++){const x=parseInt(a[i],16)^parseInt(b[i],16);for(let k=3;k>=0;k--){const f=x>>k&1;bits+=f;bm+=`<i class="${f?'f':''}" style="animation-delay:${(i*4+3-k)*3}ms"></i>`}}
+ $('#bm').innerHTML=bm;const same=a===b,pc=df/a.length*100,v=$('#bv');v.className='verdict '+(same?'ok':'no');
+ v.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/>${same?'<path d="M8 12l3 3 5-6"/>':'<path d="M15 9l-6 6M9 9l6 6"/>'}</svg><div><strong>${same?'Identical: these two match':'Different: these do not match'}</strong><p>${same?'The fingerprints are the same.':df+' of '+a.length+' characters changed.'}</p></div>`;
+ count($('#pct'),pc,'%');$('#mf').style.width=pc+'%';$('#chg').textContent=df+' of '+a.length+' characters';$('#bits').textContent=bits+' of '+a.length*4+' bits flipped'}
+$('#bA').oninput=$('#bB').oninput=runB;
+['A','B'].forEach(x=>{seg('#b'+x+'Seg',m=>{bM[x]=m;$('#b'+x).classList.toggle('hid',m!=='text');$('#b'+x+'File').classList.toggle('hid',m==='text');runB()});drop('#b'+x+'Drop','#b'+x+'Pick',async f=>{$('#b'+x+'Name').textContent=f.name+' · '+size(f.size);bF[x]=await f.arrayBuffer();runB()})});$$('[data-c]').forEach(b=>b.onclick=()=>{const[x,y]=b.dataset.c.split('|');$('#bA').value=x;$('#bB').value=y;runB()});
+
+/* C */
+const idle='<div><strong>Nothing to check yet</strong><p>Paste a valid hash and add text or a file.</p></div>';$('#cv').innerHTML=idle;
+async function runC(){const e=$('#cExp').value.trim().toLowerCase().replace(/[^0-9a-f]/g,''),al=BY[e.length],v=$('#cv');$('#cAlgo').textContent=al?'Detected: '+al:(e?'Length '+e.length+' is not a known hash size':'Waiting for a hash');
+ if(!al||(cMode==='text'?!$('#cIn').value:!cBuf)){v.className='verdict';v.innerHTML=idle;return}
+ const got=await H(cMode==='text'?enc.encode($('#cIn').value):cBuf,al),ok=got===e;$('#cGot').textContent=got;$('#cWant').textContent=e;v.className='verdict '+(ok?'ok':'no');
+ v.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/>${ok?'<path d="M8 12l3 3 5-6"/>':'<path d="M15 9l-6 6M9 9l6 6"/>'}</svg><div><strong>${ok?'Safe: exact match':'Warning: no match'}</strong><p>${ok?'Nothing was changed or corrupted.':'This is not what the hash describes. It may be altered or the wrong file.'}</p></div>`}
+$('#cExp').oninput=$('#cIn').oninput=runC;seg('#cSeg',m=>{cMode=m;$('#cIn').classList.toggle('hid',m!=='text');$('#cFile').classList.toggle('hid',m==='text');runC()});
+drop('#cDrop','#cPick',async f=>{$('#cName').textContent=f.name+' · '+size(f.size);cBuf=await f.arrayBuffer();runC()});
+$('#sample').onclick=async()=>{$('#cIn').value='Hello, World!';$('#cExp').value=await H(enc.encode('Hello, World!'),'SHA-256');runC()};
+
+/* D: scroll-scrubbed SHA-256 */
+const P=[2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59,61,67,71,73,79,83,89,97,101,103,107,109,113,127,131,137,139,149,151,157,163,167,173,179,181,191,193,197,199,211,223,227,229,233,239,241,251,257,263,269,271,277,281,283,293,307,311];
+const fr=x=>Math.floor((x-Math.floor(x))*4294967296),K=P.map(p=>fr(Math.cbrt(p))),I=P.slice(0,8).map(p=>fr(Math.sqrt(p)));
+const R=(x,n)=>(x>>>n|x<<32-n)>>>0,h8=x=>x.toString(16).padStart(8,'0');
+function trace(b){const blk=new Uint8Array(64);blk.set(b);blk[b.length]=128;const dv=new DataView(blk.buffer);dv.setUint32(60,b.length*8);const W=[];for(let i=0;i<16;i++)W[i]=dv.getUint32(i*4);
+ for(let i=16;i<64;i++){const a=W[i-15],c=W[i-2];W[i]=(W[i-16]+(R(a,7)^R(a,18)^a>>>3)+W[i-7]+(R(c,17)^R(c,19)^c>>>10))>>>0}
+ let s=I.slice();const S=[s];for(let t=0;t<64;t++){const[a,b2,c,d,e,f,g,h]=s,t1=(h+(R(e,6)^R(e,11)^R(e,25))+((e&f)^(~e&g))+K[t]+W[t])>>>0,t2=((R(a,2)^R(a,13)^R(a,22))+((a&b2)^(a&c)^(b2&c)))>>>0;s=[(t1+t2)>>>0,a,b2,c,(d+t1)>>>0,e,f,g];S.push(s)}
+ return{blk,S,fin:I.map((x,i)=>(x+s[i])>>>0)}}
+let T=trace(enc.encode('abc')),lastP=0;
+function renderStage(n){const el=$('#stage'),b=enc.encode($('#dIn').value);T=trace(b);const j='ABCDEFGH';
+ if(n===1)el.innerHTML=`<h3>Letters become bytes</h3><p class="note">Each character turns into a number, then into 8 bits.</p><div class="bytes">${[...b].map((v,i)=>`<div class="byte" style="animation-delay:${i*60}ms">${String.fromCharCode(v).replace('<','&lt;')}<b>${v}</b>${v.toString(2).padStart(8,'0')}</div>`).join('')||'<span class="note">Type something above.</span>'}</div>`;
+ if(n===2)el.innerHTML=`<h3>Fill the 64-byte box</h3><p class="note">Your bytes (blue), an end marker (amber), zeros (grey), message length (green).</p><div class="blk">${[...T.blk].map((v,i)=>`<span class="${i<b.length?'d':i===b.length?'m':i>55?'l':''}" style="animation-delay:${i*14}ms">${v.toString(16).padStart(2,'0')}</span>`).join('')}</div>`;
+ if(n===3)el.innerHTML=mixHTML();
+ if(n===4){el.innerHTML=`<h3>Lock in the fingerprint</h3><p class="note">Start value + final jar = one piece. Eight pieces make 64 characters.</p>${T.fin.map((v,i)=>`<div class="row" style="animation-delay:${i*90}ms">Piece ${i} <span>${h8(I[i])} + ${h8(T.S[64][i])} (jar ${j[i]}) =</span> <b>${h8(v)}</b></div>`).join('')}<div class="fh" id="fh"></div>`;scramble($('#fh'),T.fin.map(h8).join(''),1000)}}
+let mix='jars',lastBits=[];
+const MN={jars:'Registers: 8 jars (A to H) hold 32-bit numbers. Every round they are stirred and the numbers slide along.',ring:'3D ring: the same 8 jars on a ring. Each round everything slides one seat and two jars get new mixed values.',bits:'Bit storm: all 256 bits of the 8 jars, lit = 1. About half of the bits flip every round, so one tiny change spreads everywhere (the avalanche effect).'};
+function mixHTML(){const j='ABCDEFGH'.split('');lastBits=[];const head=t=>`<h3>Mix 64 times ${t}</h3><p class="note">${MN[mix]} Keep scrolling. <b class="mono" id="rl"></b></p>`;
+ if(mix==='ring')return head('(3D ring)')+`<div class="ring3d"><div class="ring" id="ring">${j.map((l,i)=>`<div class="reg" style="transform:rotateY(${i*45}deg) translateZ(190px)"><small>Jar ${l}</small><span></span></div>`).join('')}</div></div>`;
+ if(mix==='bits')return head('(bit storm)')+`<div class="bits" id="bits">${'<i></i>'.repeat(256)}</div>`;
+ return head('')+`<div class="jars" id="jars">${j.map(l=>`<div class="jar"><small>Jar ${l}</small><span></span></div>`).join('')}</div>`}
+function setRound(r){const l=$('#rl');if(!l)return;const S=T.S[r];l.textContent='Round '+r+' of 64';
+ if(mix==='ring'){$('#ring').style.transform=`rotateX(-14deg) rotateY(${-r*45}deg)`;$$('#ring .reg').forEach((g,i)=>g.lastChild.textContent=h8(S[i]))}
+ else if(mix==='bits'){const c=$$('#bits i');let n=0;S.forEach((v,i)=>{for(let k=0;k<32;k++){const b=v>>>(31-k)&1,x=i*32+k,first=lastBits[x]===undefined;if(lastBits[x]!==b){lastBits[x]=b;c[x].classList.toggle('on',!!b);if(!first){c[x].animate([{transform:'scale(1.9)'},{transform:'scale(1)'}],300);n++}}}});l.textContent+=' · '+n+' bits changed'}
+ else $$('#jars .jar').forEach((j,i)=>{const v=h8(S[i]);if(j.lastChild.textContent!==v){j.lastChild.textContent=v;j.classList.remove('f');void j.offsetWidth;j.classList.add('f')}})}
+function scrub(p){const n=p<.18?1:p<.36?2:p<.82?3:4;const f=$$('#steps i');
+ f.forEach((e,i)=>e.style.width=(n>i+1?100:n===i+1?(n===3?(p-.36)/.46*100:n===1?p/.18*100:n===2?(p-.18)/.18*100:(p-.82)/.18*100):0)+'%');
+ $$('#slab span').forEach((s,i)=>s.classList.toggle('on',i+1===n));
+ if(n!==lastStage){lastStage=n;renderStage(n)}if(n===3){const r=Math.round((p-.36)/.46*64);setRound(Math.max(0,Math.min(64,r)))}}
+/* auto-play: the same scrub(p) that scrolling uses, driven by time instead */
+const VID={p:0,on:false,stop:null};let vT;
+function vPlay(from){if(VID.stop)VID.stop();lastStage=0;VID.on=true;VID.p=from;$('#vidBtn').textContent='Pause';
+ VID.stop=frames(dt=>{VID.p=Math.min(1,VID.p+dt/12);scrub(VID.p);if(VID.p>=1){VID.on=false;$('#vidBtn').textContent='Replay';return false}})}
+function vPause(){if(VID.stop)VID.stop();VID.on=false;$('#vidBtn').textContent='Play'}
+$('#vidBtn').onclick=()=>VID.on?vPause():vPlay(VID.p>=1?0:VID.p);
+$('#dIn').oninput=()=>{clearTimeout(vT);vT=setTimeout(()=>vPlay(0),150)};
+seg('#mixSeg',m=>{mix=m;vPlay(.36)});
+new IntersectionObserver((e,o)=>{if(e[0].isIntersecting){o.disconnect();vPlay(0)}},{threshold:.25}).observe($('#how .stick'));
+
+/* code viewer */
+/* client.cpp and server.cpp exactly as written by the team */
+const CODE={js:`async function sha256Hex(data) {
+  const buf = await crypto.subtle.digest("SHA-256", data);
+  return [...new Uint8Array(buf)]
+    .map(b => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+// text:  sha256Hex(new TextEncoder().encode("Hello"))
+// file:  sha256Hex(await file.arrayBuffer())`,
+client:`#include <iostream>
+#include <fstream>
+#include <sstream>
+#include <iomanip>
+#include <cstring>
+#include <arpa/inet.h>
+#include <openssl/evp.h>
+#include <unistd.h>  // Include this for close()
+#include <ctime>     // For time formatting
+
+using namespace std;
+
+// Function to calculate SHA-256 hash of a string
+string calculateSHA256(const string& data) {
+    unsigned char hash[EVP_MAX_MD_SIZE];
+    unsigned int length = 0;
+
+    EVP_MD_CTX* ctx = EVP_MD_CTX_new();
+    EVP_DigestInit_ex(ctx, EVP_sha256(), nullptr);
+    EVP_DigestUpdate(ctx, data.c_str(), data.size());
+    EVP_DigestFinal_ex(ctx, hash, &length);
+    EVP_MD_CTX_free(ctx);
+
+    // Convert the hash to a hexadecimal string
+    ostringstream oss;
+    for (unsigned int i = 0; i < length; ++i) {
+        oss << hex << setw(2) << setfill('0') << (int)hash[i];
+    }
+    return oss.str();
+}
+
+// Function to read file contents
+string readFile(const string& filePath) {
+    ifstream file(filePath);
+    if (!file.is_open()) {
+        throw runtime_error("[ERROR 404] Failed to open file.");
+    }
+
+    ostringstream content;
+    content << file.rdbuf();
+    return content.str();
+}
+
+// Function to get current timestamp
+string getCurrentTime() {
+    time_t now = time(0);
+    tm *ltm = localtime(&now);
+    char time_str[20];
+    strftime(time_str, sizeof(time_str), "%Y-%m-%d %H:%M:%S", ltm);
+    return string(time_str);
+}
+
+int main() {
+    const char* SERVER_IP = "127.0.0.1";
+    const int SERVER_PORT = 8080;
+
+    int clientSocket = socket(AF_INET, SOCK_STREAM, 0);
+    if (clientSocket < 0) {
+        cerr << "[ERROR 404] Socket creation failed." << endl;
+        return 1;
+    }
+
+    sockaddr_in serverAddr{};
+    serverAddr.sin_family = AF_INET;
+    serverAddr.sin_port = htons(SERVER_PORT);
+    inet_pton(AF_INET, SERVER_IP, &serverAddr.sin_addr);
+
+    if (connect(clientSocket, (struct sockaddr*)&serverAddr, sizeof(serverAddr)) < 0) {
+        cerr << "[ERROR 404] Connection to server failed." << endl;
+        cout << "Make sure the server program is running!" << endl;
+        return 1;
+    }
+
+    string filePath;
+    cout << "===========================\\n";
+    cout << "        Client Program\\n";
+    cout << "===========================\\n";
+    cout << "Ahmed Saleem (2603540)\\n Minahil Ishfaq (2603534)\\n Sardar Maaz (2603639)";
+    cout << "===========================\\n";
+    cout << "Timestamp: " << getCurrentTime() << endl;
+    cout << "===========================\\n";
+
+    cout << "Enter file path: ";
+    cin >> filePath;
+
+    try {
+        string fileContents = readFile(filePath);
+        cout << "\\nFile Contents:\\n";
+        cout << "===========================\\n";
+        cout << fileContents << endl;
+
+        string computedHash = calculateSHA256(fileContents);
+        cout << "===========================\\n";
+        cout << "Generated Hash: " << computedHash << endl;
+
+        // Sending data: file contents + delimiter + hash
+        string dataToSend = fileContents + "\\n---HASH---\\n" + computedHash;
+        send(clientSocket, dataToSend.c_str(), dataToSend.length(), 0);
+        cout << "\\nFile and hash sent to server ! \\n";
+        cout << "===========================\\n";
+    } catch (const exception& e) {
+        cerr << "Error: " << e.what() << endl;
+    }
+
+    close(clientSocket);  // Close the socket
+    return 0;
+}
+
+`,
+server:`#include <iostream>
+#include <iomanip>
+#include <cstring>
+#include <unistd.h>
+#include <arpa/inet.h>
+#include <openssl/evp.h>
+#include <ctime>     // For time formatting
+
+using namespace std;
+
+// Function to calculate SHA-256 hash of a string
+string calculateSHA256(const string& data) {
+    unsigned char hash[EVP_MAX_MD_SIZE];
+    unsigned int length = 0;
+
+    EVP_MD_CTX* ctx = EVP_MD_CTX_new();
+    EVP_DigestInit_ex(ctx, EVP_sha256(), nullptr);
+    EVP_DigestUpdate(ctx, data.c_str(), data.size());
+    EVP_DigestFinal_ex(ctx, hash, &length);
+    EVP_MD_CTX_free(ctx);
+
+    // Convert the hash to a hexadecimal string
+    ostringstream oss;
+    for (unsigned int i = 0; i < length; ++i) {
+        oss << hex << setw(2) << setfill('0') << (int)hash[i];
+    }
+    return oss.str();
+}
+
+// Function to trim leading and trailing whitespace from a string
+string trim(const string& str) {
+    size_t first = str.find_first_not_of(" \\n\\r\\t");
+    size_t last = str.find_last_not_of(" \\n\\r\\t");
+    return (first == string::npos || last == string::npos) ? "" : str.substr(first, (last - first + 1));
+}
+
+// Function to get current timestamp
+string getCurrentTime() {
+    time_t now = time(0);
+    tm *ltm = localtime(&now);
+    char time_str[20];
+    strftime(time_str, sizeof(time_str), "%Y-%m-%d %H:%M:%S", ltm);
+    return string(time_str);
+}
+
+int main() {
+    const int PORT = 8080;
+
+    // Create a server socket
+    int serverSocket = socket(AF_INET, SOCK_STREAM, 0);
+    if (serverSocket < 0) {
+        cerr << "[ERROR 404] Socket creation failed." << endl;
+        return 1;
+    }
+
+    // Set up server address and bind the socket
+    sockaddr_in serverAddr{};
+    serverAddr.sin_family = AF_INET;
+    serverAddr.sin_addr.s_addr = INADDR_ANY;
+    serverAddr.sin_port = htons(PORT);
+
+    if (bind(serverSocket, (struct sockaddr*)&serverAddr, sizeof(serverAddr)) < 0) {
+        cerr << "[ERROR 404] Bind failed." << endl;
+        return 1;
+    }
+
+    // Listen for incoming connections
+    if (listen(serverSocket, 1) < 0) {
+        cerr << "[ERROR 404] Listen failed." << endl;
+        return 1;
+    }
+
+    cout << "======================================================\\n";
+    cout << "                    Server Program\\n";
+    cout << "======================================================\\n";
+    cout << "  Ahmed Saleem (2603540)\\n Minahil Ishfaq (2603534)\\n Sardar Maaz (2603639)\\n";
+    cout << "======================================================\\n";
+    cout << "    Timestamp: " << getCurrentTime() << endl;
+    cout << "======================================================\\n";
+    cout << "    Server is listening on port " << PORT << "...\\n";
+    cout << "=======================================================\\n";
+
+    // Accept a client connection
+    sockaddr_in clientAddr;
+    socklen_t clientLen = sizeof(clientAddr);
+    int clientSocket = accept(serverSocket, (struct sockaddr*)&clientAddr, &clientLen);
+    if (clientSocket < 0) {
+        cerr << "[ERROR 404] Accept failed." << endl;
+        return 1;
+    }
+    // Receive data from the client
+    char buffer[10000] = {0};
+    int bytesRead = read(clientSocket, buffer, sizeof(buffer));
+    if (bytesRead <= 0) {
+        cerr << "[ERROR 404] Failed to read data from client." << endl;
+        return 1;
+    }
+
+    // Convert received data to a string
+    string receivedData(buffer, bytesRead);
+
+    // Print the received data for debugging purposes
+    cout << "Received Data:\\n";
+    cout <<  "=======================================================\\n";
+    cout << receivedData << endl;
+
+    // Split received data into file contents and hash using a delimiter
+    size_t delimiterPos = receivedData.find("\\n---HASH---\\n");
+    if (delimiterPos == string::npos) {
+        cerr << "[ERROR 404] Hash delimiter not found!" << endl;
+        close(clientSocket);
+        close(serverSocket);
+        return 1;
+    }
+
+    string fileContents = receivedData.substr(0, delimiterPos);
+    string receivedHash = receivedData.substr(delimiterPos + 11);  // Skip past the delimiter
+
+    // Calculate the hash of the file contents
+    string computedHash = calculateSHA256(fileContents);
+
+        cout <<  "=======================================================\\n\\n";
+    cout << "                          Received Hash: " << receivedHash << endl;
+    cout << "                          Generated Hash: \\n" << computedHash <<"\\n\\n";;
+
+    if (trim(computedHash) == trim(receivedHash)) {
+        cout << "======================================================\\n";
+        cout << "Correct! Nothing was changed, so the hashes match.\\n";
+        cout << "======================================================\\n";
+    } else {
+        cout << "======================================================\\n";
+        cout << "Wrong! The hacker changed, so the hashes does not match\\n";
+        cout << "======================================================\\n";
+    }
+
+    // Close sockets
+    close(clientSocket);
+    close(serverSocket);
+    return 0;
+}
+`};let cm='js';const showCode=()=>$('#pre').textContent=CODE[cm];seg('#cSegCode',m=>{cm=m;showCode()});$('#cc').onclick=()=>copy(CODE[cm]);showCode();
+
+/* ===== Play & Learn: shared helpers ===== */
+const rnd=a=>a[Math.random()*a.length|0];
+const fx=$('#fx'),fc=fx.getContext('2d');let PT=[],fxOn=false;
+const fitFx=()=>{fx.width=innerWidth;fx.height=innerHeight};fitFx();addEventListener('resize',fitFx);
+function burst(x,y,n=90){const cs=['#66FCF1','#45A29E','#C5C6C7','#ffffff','#f5b942'];
+ for(let i=0;i<n;i++){const a=Math.random()*6.283,sp=150+Math.random()*450;PT.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-200,l:1,c:cs[i%5]})}
+ if(fxOn||RM)return;fxOn=true;
+ frames(dt=>{fc.clearRect(0,0,fx.width,fx.height);PT=PT.filter(p=>p.l>0);
+  for(const p of PT){p.vy+=900*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt*.8;fc.globalAlpha=Math.max(0,p.l);fc.fillStyle=p.c;fc.fillRect(p.x,p.y,6,6)}
+  if(!PT.length){fxOn=false;return false}})}
+const bang=el=>{const r=el.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2)};
+seg('#gSeg',m=>['1','2'].forEach(n=>$('#gp'+n).classList.toggle('hid',n!==m)));
+
+/* ===== Game 1: The Avalanche Sniper ===== */
+const CH=[['Grade: F',55],['Pay Ali $100',54],['Hello',55],['Open door',56]];
+const gcv=$('#gc'),gx=gcv.getContext('2d'),GD=Math.min(devicePixelRatio||1,2),cells=new Float32Array(256),tg=new Uint8Array(256);
+gcv.width=gcv.height=320*GD;
+const bitsOf=h=>[...h].flatMap(c=>{const n=parseInt(c,16);return[n>>3&1,n>>2&1,n>>1&1,n&1]});
+const edits=(a,b)=>{let d=Math.abs(a.length-b.length);for(let i=0;i<Math.min(a.length,b.length);i++)if(a[i]!==b[i])d++;return d};
+function drawGrid(dt){let busy=false;gx.setTransform(GD,0,0,GD,0,0);gx.clearRect(0,0,320,320);
+ for(let i=0;i<256;i++){const d=tg[i]-cells[i];if(Math.abs(d)>.01){cells[i]+=d*Math.min(1,dt*14);busy=true}else cells[i]=tg[i];
+  const v=cells[i],s=14+2*v+4*Math.sin(v*Math.PI);
+  gx.fillStyle=`rgba(${58+v*44|0},${72+v*180|0},${85+v*156|0},${.55+.45*v})`;
+  gx.fillRect((i%16)*20+10-s/2,(i>>4)*20+10-s/2,s,s)}
+ return busy}
+let gridOn=false;
+function wake(){if(gridOn)return;gridOn=true;frames(dt=>{if(!drawGrid(dt)){gridOn=false;return false}})}
+const A={ci:0,run:false,t:15,max:4,n:0,score:0,q:0,hit:''};
+function a1Hud(){const t=Math.max(0,A.t);$('#a1tm').textContent=t.toFixed(1);$('#a1b').style.transform=`scaleX(${t/15})`;
+ $('#a1e').textContent=Math.max(0,A.max-edits($('#a1in').value,A.s));$('#a1sc').textContent=A.score;$('#a1c').textContent=Math.max(1,A.n)}
+async function a1Load(i,keep){A.ci=i;A.run=false;if(A.stop)A.stop();const[s,p]=CH[i];Object.assign(A,{s,p,prev:s,t:15,hit:''});if(!keep){A.n=0;A.score=0}
+ $('#a1win').classList.add('hid');$('#a1b').parentElement.classList.remove('done');$('#a1fill').style.width='0';$('#a1tick').style.left=p+'%';A.base=bitsOf(await H(enc.encode(s),'SHA-256'));tg.fill(0);wake();
+ $('#a1s').textContent=s;$('#a1t').textContent='Flip > '+p+'% of bits';const inp=$('#a1in');inp.value=s;inp.disabled=true;a1Hud();
+ $('#a1p').textContent='0.0%';$('#a1m').textContent='Press Start. Change up to '+A.max+' letters to flip over '+p+'% of the bits.'}
+$('#a1go').onclick=async()=>{await a1Load(A.ci,A.keep);A.run=true;const inp=$('#a1in');inp.disabled=false;inp.focus();inp.setSelectionRange(inp.value.length,inp.value.length);$('#a1m').textContent='Go! Mutate the text.';
+ A.stop=frames(dt=>{if(!A.run)return false;A.t-=dt;a1Hud();if(A.t<=0){A.run=false;inp.disabled=true;$('#a1m').textContent=`Time up! Score ${A.score} with ${A.n} direct hit(s).`;A.keep=false;return false}})};
+$('#a1nx').onclick=()=>a1Load((A.ci+1)%CH.length,A.keep);
+$('#a1in').oninput=async e=>{if(!A.run)return;const v=e.target.value;
+ if(edits(v,A.s)>A.max){e.target.value=A.prev;toast('No edits left. Undo a letter first.');return}
+ A.prev=v;const q=++A.q,b=bitsOf(await H(enc.encode(v),'SHA-256'));if(q!==A.q||!A.run)return;
+ let f=0;b.forEach((x,i)=>{tg[i]=x!==A.base[i]?1:0;f+=tg[i]});wake();
+ const pc=f/2.56;$('#a1p').textContent=pc.toFixed(1)+'%';$('#a1fill').style.width=Math.min(100,pc)+'%';
+ if(pc>A.p&&v!==A.hit){A.hit=v;A.n++;A.score+=Math.round(pc*10*A.n+A.t*20);A.run=false;A.keep=true;A.stop();e.target.disabled=true;a1Hud();const w=$('#a1win');w.innerHTML='<b>✔ Target hit</b><br>'+(15-A.t).toFixed(1)+' s. Your tiny edit flipped '+pc.toFixed(1)+'% of the hash.';$('#a1b').parentElement.classList.add('done');w.classList.remove('hid');$('#a1go').textContent='Play again';bang($('#a1p'));const c=$('#a1c');c.classList.add('pop');setTimeout(()=>c.classList.remove('pop'),150);
+  $('#a1m').textContent=f+' of 256 bits flipped. Press New challenge to keep your combo.'}
+ else $('#a1m').textContent=f+' of 256 bits flipped. Need more than '+A.p+'%.'};
+
+/* ===== Game 2: Beat the Hacker (client.cpp -> server.cpp) ===== */
+const FILES=['Transfer 500 PKR to Ali','Meeting at 10:30 in Room 4','Grade: A for Ahmed Saleem','Launch code: 7421 alpha'];
+const SEP='\n---HASH---\n',net=$('#net'),pkt=$('#pkt'),B={score:0,streak:0,round:0,live:false,t:12};
+async function b2Next(){pkt.style.background='';$('#lamp').classList.remove('on');B.round++;B.live=false;$('#b2go').disabled=true;
+ const msg=rnd(FILES);B.hash=await H(enc.encode(msg),'SHA-256');B.sent=msg;B.bad=Math.random()<.5;B.rec=msg;
+ if(B.bad){B.i=Math.random()*msg.length|0;const ch=msg[B.i];B.rec=msg.slice(0,B.i)+(ch===' '?'_':String.fromCharCode(ch.charCodeAt(0)+1))+msg.slice(B.i+1)}
+ $('#b2panel').classList.add('hid');$('#b2fb').textContent='';$('#b2got').textContent='';$('#b2r').textContent=B.round;$('#b2t').textContent='--';$('#b2b').style.transform='scaleX(1)';
+ $('#b2live').textContent='// Press "Check the hash" to see this condition evaluated live.';
+ let p=0,hit=false;
+ frames(dt=>{p+=dt/2.2;pkt.style.transform=`translate3d(${15+Math.min(p,1)*(net.clientWidth-64)}px,0,0)`;
+  if(p>.5&&!hit){hit=true;if(B.bad&&$('#b2easy').checked){const hk=$('#hk'),l=$('#lamp');hk.classList.add('zap');l.classList.add('on');pkt.style.background='var(--no)';setTimeout(()=>{hk.classList.remove('zap');l.classList.remove('on')},1800)}}
+  if(p>=1){b2Arrive();return false}})}
+function b2Arrive(){$('#b2pay').innerHTML='<span class="note">File</span>\n'+B.rec.replace(/</g,'&lt;')+'\n\n<span class="note">Hash sent with it</span>\n'+B.hash;$('#b2panel').classList.remove('hid');B.live=true;B.t=12;pb(false);
+ frames(dt=>{if(!B.live)return false;B.t-=dt;$('#b2t').textContent=B.t.toFixed(1)+'s';$('#b2b').style.transform=`scaleX(${Math.max(0,B.t)/12})`;if(B.t<=0){b2Judge(null);return false}})}
+$('#b2calc').onclick=async()=>{if(!B.live)return;const g=await H(enc.encode(B.rec),'SHA-256'),same=g===B.hash,d=(a,b)=>[...a].map((c,i)=>`<span class="${c!==b[i]?'dfc':''}">${c}</span>`).join('');
+ $('#b2got').innerHTML=`<div>Hash I calculated from the file</div><div class="hh2">${d(g,B.hash)}</div><div>Hash that came with it</div><div class="hh2">${d(B.hash,g)}</div><div class="cmp ${same?'ok':'no'}">${same?'✔ They match. Nothing was changed. Accept.':'✘ They differ. Someone changed the file. Reject.'}</div>`;
+ $('#b2live').textContent='trim(computedHash) == trim(receivedHash)  ->  '+same};
+const pb=d=>['#b2ok','#b2no','#b2calc'].forEach(x=>$(x).disabled=d);
+function b2Judge(acc){if(!B.live)return;B.live=false;pb(true);const ok=acc!==null&&acc===!B.bad,fb=$('#b2fb');
+ const why=B.bad?`The hacker changed '${B.sent[B.i]}' to '${B.rec[B.i]}' at byte ${B.i}, so the hashes differ.`:'Nothing was changed, so the hashes match.';
+ if(ok){B.streak++;B.score+=100*B.streak+Math.round(B.t*10);bang($('#b2ok'))}else B.streak=0;
+ fb.style.color=ok?'var(--ok)':'var(--no)';fb.textContent=(ok?'Correct! ':acc===null?'Time out! ':'Wrong! ')+why;
+ $('#b2s').textContent=B.score;$('#b2k').textContent=B.streak;$('#b2go').textContent='Send next packet';$('#b2go').disabled=false}
+$('#b2go').onclick=b2Next;$('#b2ok').onclick=()=>b2Judge(true);$('#b2no').onclick=()=>b2Judge(false);
+$('#b2tg').onchange=e=>$('#b2code').classList.toggle('hid',!e.target.checked);
+
+a1Load(0);drawGrid(0);
+
+/* simple explainer */
+const sRun=async()=>{const v=$('#sIn').value;scramble($('#sOut'),await H(enc.encode(v),'SHA-256'),500);$('#sNote').textContent=v.length+' characters in. Always 64 out.'};
+$('#sIn').oninput=sRun;sRun();
+
+/* 3D: hero cube (delta-time rotation + mouse depth) and card tilt */
+
+if(!RM&&matchMedia('(hover:hover)').matches){let tEl=null,busy=false,ev;const clear=()=>{if(tEl){tEl.style.rotate='';tEl=null}};
+ addEventListener('pointermove',e=>{ev=e;if(busy)return;busy=true;requestAnimationFrame(()=>{busy=false;const el=ev.target.closest&&ev.target.closest('.tip,.card:not(.gl):not(#stage)');
+  if(el!==tEl){clear();tEl=el}if(!el)return;const r=el.getBoundingClientRect(),px=(ev.clientX-r.left)/r.width-.5,py=(ev.clientY-r.top)/r.height-.5;
+  el.style.rotate=`${-py} ${px} 0 ${Math.min(1,Math.hypot(px,py)*1.6)*7}deg`})},{passive:true});
+ document.addEventListener('pointerleave',clear)}
+
+/* SHA-Bot */
+const QA=[[/revers|decrypt|undo/,'No. A hash is one-way, like a smoothie you cannot turn back into fruit. Sharing a hash is safe: it only lets someone check their copy.'],
+[/why|letter|change|avalanche|capital/,'SHA is built so that one tiny edit flips about half of all output bits. That is the avalanche effect. Try the Compare section.'],
+[/which|use|best|type|256|512|sha-1/,'Use SHA-256 for most things. SHA-1 is considered weak for security. SHA-384 and SHA-512 are longer but follow the same idea.'],
+[/private|upload|safe|server/,'Nothing is uploaded. Your browser computes every hash on your own device.'],
+[/same|equal|match|verify/,'Same input gives the same hash, always. If a downloaded file’s hash matches the published one, the file was not changed.'],
+[/hello|hi|hey/,'Hi! Ask me about hashes, SHA types, or what you are seeing on screen.']];
+const say=(t,c)=>{const d=document.createElement('div');d.className='m '+c;d.textContent=t;$('#msgs').append(d);$('#msgs').scrollTop=1e9};
+say('Hi! Golden rule: same file, same hash. Different file, totally different hash. Ask me anything.','b');
+$('#fab').onclick=()=>$('#bot').classList.toggle('on');
+const ask=q=>{say(q,'u');setTimeout(()=>say((QA.find(x=>x[0].test(q.toLowerCase()))||[0,'Try asking: can a hash be reversed, which SHA should I use, or why one letter changes everything.'])[1],'b'),450)};
+$('#bf').onsubmit=e=>{e.preventDefault();const v=$('#bi').value.trim();if(v){ask(v);$('#bi').value=''}};
+$$('[data-q]').forEach(b=>b.onclick=()=>ask(b.textContent));
+
+addEventListener('load',()=>{mv($('#pk'),$('#pills .on'));runA();runB();runC();onScroll()});
+document.fonts&&document.fonts.ready.then(()=>mv($('#pk'),$('#pills .on')));addEventListener('resize',()=>mv($('#pk'),$('#pills .on')));
+</script>
+</body>
+</html>
